@@ -1,4 +1,13 @@
+.env/
 .venv/
+env/
+venv/
 .archive/
-src/__pycache__/
+__pycache__/
 outputs/
+
+*.pyc
+.DS_Store
+
+tempCodeRunnerFile
+todo.md
