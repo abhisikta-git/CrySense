@@ -1,0 +1,58 @@
+[
+  {
+    "directory": "augmented",
+    "feature_type": "mfcc",
+    "test_accuracy": 0.8471946239471435,
+    "test_loss": 0.7490691661834716,
+    "train_accuracy": null,
+    "train_loss": null,
+    "num_features": 40,
+    "model_path": "baby_cry_model_augmented_mfcc.keras",
+    "training_time": 158.57307839393616,
+    "epochs_trained": null,
+    "kfold_mean": 0.8471946239471435,
+    "kfold_std": 0.017613210218989525
+  },
+  {
+    "directory": "augmented",
+    "feature_type": "mel",
+    "test_accuracy": 0.8030425190925599,
+    "test_loss": 0.6880305647850037,
+    "train_accuracy": null,
+    "train_loss": null,
+    "num_features": 40,
+    "model_path": "baby_cry_model_augmented_mel.keras",
+    "training_time": 196.98602986335754,
+    "epochs_trained": null,
+    "kfold_mean": 0.8030425190925599,
+    "kfold_std": 0.037440227929444486
+  },
+  {
+    "directory": "augmented",
+    "feature_type": "mfcc_mel",
+    "test_accuracy": 0.84448322057724,
+    "test_loss": 0.7341818928718566,
+    "train_accuracy": null,
+    "train_loss": null,
+    "num_features": 80,
+    "model_path": "baby_cry_model_augmented_mfcc_mel.keras",
+    "training_time": 188.50845575332642,
+    "epochs_trained": null,
+    "kfold_mean": 0.84448322057724,
+    "kfold_std": 0.026411204791192182
+  },
+  {
+    "directory": "augmented",
+    "feature_type": "hybrid",
+    "test_accuracy": 0.8539060354232788,
+    "test_loss": 0.6870278358459473,
+    "train_accuracy": null,
+    "train_loss": null,
+    "num_features": 96,
+    "model_path": "baby_cry_model_augmented_hybrid.keras",
+    "training_time": 188.8953459262848,
+    "epochs_trained": null,
+    "kfold_mean": 0.8539060354232788,
+    "kfold_std": 0.02081976445256368
+  }
+]

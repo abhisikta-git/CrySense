@@ -1,0 +1,25 @@
+======================================================================
+BENCHMARK RESULTS - CLEAN
+======================================================================
+
+Date: 2025-12-08 02:18:06
+Sample Rate: 8000 Hz
+K-Fold: True
+
+======================================================================
+RESULTS
+======================================================================
+
+directory feature_type  test_accuracy  test_loss train_accuracy train_loss  num_features                          model_path  training_time epochs_trained  kfold_mean  kfold_std
+    clean       hybrid       0.849021   0.749540           None       None            96   baby_cry_model_clean_hybrid.keras     109.505024           None    0.849021   0.012685
+    clean         mfcc       0.844673   0.740598           None       None            40     baby_cry_model_clean_mfcc.keras      73.561572           None    0.844673   0.012345
+    clean          mel       0.842451   0.766652           None       None            40      baby_cry_model_clean_mel.keras      82.592067           None    0.842451   0.005284
+    clean     mfcc_mel       0.842451   0.744510           None       None            80 baby_cry_model_clean_mfcc_mel.keras      83.289856           None    0.842451   0.005284
+
+======================================================================
+BEST MODEL: HYBRID
+======================================================================
+Accuracy: 0.8490
+Loss: 0.7495
+Features: 96
+Model: baby_cry_model_clean_hybrid.keras

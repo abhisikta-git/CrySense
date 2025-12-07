@@ -1,0 +1,25 @@
+======================================================================
+BENCHMARK RESULTS - AUGMENTED
+======================================================================
+
+Date: 2025-12-08 01:51:33
+Sample Rate: 8000 Hz
+K-Fold: False
+
+======================================================================
+RESULTS
+======================================================================
+
+directory feature_type  test_accuracy  test_loss  train_accuracy  train_loss  num_features                              model_path  training_time  epochs_trained
+augmented         mfcc       0.853333   0.585875        0.973154    0.066889            40     baby_cry_model_augmented_mfcc.keras      40.759777              44
+augmented     mfcc_mel       0.820000   0.720885        0.971476    0.093575            80 baby_cry_model_augmented_mfcc_mel.keras      38.773026              52
+augmented          mel       0.780000   0.762089        0.892617    0.313276            40      baby_cry_model_augmented_mel.keras      49.116493              57
+augmented       hybrid       0.780000   0.651091        0.942953    0.180051            96   baby_cry_model_augmented_hybrid.keras      61.940756              41
+
+======================================================================
+BEST MODEL: MFCC
+======================================================================
+Accuracy: 0.8533
+Loss: 0.5859
+Features: 40
+Model: baby_cry_model_augmented_mfcc.keras

@@ -4,7 +4,8 @@ env/
 venv/
 .archive/
 __pycache__/
-outputs/
+outputs/logs/
+outputs/visualizations/
 
 *.pyc
 .DS_Store

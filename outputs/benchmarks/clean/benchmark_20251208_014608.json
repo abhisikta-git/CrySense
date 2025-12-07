@@ -1,0 +1,50 @@
+[
+  {
+    "directory": "clean",
+    "feature_type": "mfcc",
+    "test_accuracy": 0.8369565010070801,
+    "test_loss": 0.5875042080879211,
+    "train_accuracy": 0.9123287796974182,
+    "train_loss": 0.22280046343803406,
+    "num_features": 40,
+    "model_path": "baby_cry_model_clean_mfcc.keras",
+    "training_time": 24.756902933120728,
+    "epochs_trained": 32
+  },
+  {
+    "directory": "clean",
+    "feature_type": "mel",
+    "test_accuracy": 0.8478260636329651,
+    "test_loss": 0.6605258584022522,
+    "train_accuracy": 0.8575342297554016,
+    "train_loss": 0.36493396759033203,
+    "num_features": 40,
+    "model_path": "baby_cry_model_clean_mel.keras",
+    "training_time": 27.508686780929565,
+    "epochs_trained": 53
+  },
+  {
+    "directory": "clean",
+    "feature_type": "mfcc_mel",
+    "test_accuracy": 0.8369565010070801,
+    "test_loss": 0.6011850833892822,
+    "train_accuracy": 0.915068507194519,
+    "train_loss": 0.22886310517787933,
+    "num_features": 80,
+    "model_path": "baby_cry_model_clean_mfcc_mel.keras",
+    "training_time": 28.69216275215149,
+    "epochs_trained": 34
+  },
+  {
+    "directory": "clean",
+    "feature_type": "hybrid",
+    "test_accuracy": 0.8369565010070801,
+    "test_loss": 0.6415034532546997,
+    "train_accuracy": 0.9397260546684265,
+    "train_loss": 0.17810052633285522,
+    "num_features": 96,
+    "model_path": "baby_cry_model_clean_hybrid.keras",
+    "training_time": 50.50864601135254,
+    "epochs_trained": 36
+  }
+]

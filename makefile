@@ -25,9 +25,11 @@ help:
 	@echo "all 3 works the same"
 	@echo ""
 
+
+augment:
+	python ./src/augment.py
 train:
 	python ./src/train.py
-
 predict:
 	@if [ -z "$(FILE)" ]; then \
 		echo "Usage: make predict FILE=path/to/audio.wav"; \
@@ -59,6 +61,9 @@ visualize:
 # aliases
 vis: visualize
 v: visualize
+aug: augment
+
+# all:
 
 clean:
 	trash -f \

@@ -3,6 +3,10 @@ from pathlib import Path
 from typing import Optional, List
 
 from utils import log
+from config import (
+    SAMPLE_RATE, CHANNELS, PREPROCESSED_AUDIO_DIR, PREPROCESS_LOG,
+    SILENCE_THRESHOLD_DB, SILENCE_DURATION_SEC, HIGHPASS_FREQ_HZ, LOWPASS_FREQ_HZ
+)
 
 # ============================================================================
 # Configuration
@@ -10,23 +14,23 @@ from utils import log
 OUTPUT_DIR = Path("data/preprocessed_audio")
 LOG_FILE = Path("outputs/logs/preprocess_log.txt")
 
-SAMPLE_RATE = 16000
-CHANNELS = 1
+# SAMPLE_RATE = 16000
+# CHANNELS = 1
 
-# Audio filter thresholds - tuned for baby cry ML preprocessing
-SILENCE_THRESHOLD_DB = "-50dB"  # Lower threshold to preserve quiet sounds
-SILENCE_DURATION_SEC = 2.0      # Only trim long silences (2+ seconds)
-HIGHPASS_FREQ_HZ = 200          # Remove rumble while keeping cry fundamentals
-LOWPASS_FREQ_HZ = 8000          # Preserve upper harmonics of baby cries
+# # Audio filter thresholds - tuned for baby cry ML preprocessing
+# SILENCE_THRESHOLD_DB = "-50dB"  # Lower threshold to preserve quiet sounds
+# SILENCE_DURATION_SEC = 2.0      # Only trim long silences (2+ seconds)
+# HIGHPASS_FREQ_HZ = 200          # Remove rumble while keeping cry fundamentals
+# LOWPASS_FREQ_HZ = 8000          # Preserve upper harmonics of baby cries
 
 
 # ============================================================================
 # Directory Setup
 # ============================================================================
-def ensure_directories():
-    """Create output and log directories if they don't exist."""
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+# def ensure_directories():
+#     """Create output and log directories if they don't exist."""
+#     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+#     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 
 # ============================================================================

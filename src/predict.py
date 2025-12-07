@@ -4,13 +4,15 @@ import numpy as np
 import pickle
 from pathlib import Path
 from tensorflow import keras
-from utils import features_extractor
 
-MODEL_SAVE_PATH = Path('./models/baby_cry_model.keras')
-LABEL_ENCODER_PATH = Path('./models/label_encoder.pkl')
+from utils import features_extractor
+from config import MODEL_SAVE_PATH, LABEL_ENCODER_PATH, SCALER_PATH, FEATURE_TYPE
+
 
 def predict_baby_cry(audio_file_path, model_path=MODEL_SAVE_PATH, 
-                     label_encoder_path=LABEL_ENCODER_PATH):
+                     label_encoder_path=LABEL_ENCODER_PATH,
+                     scaler_path=SCALER_PATH,
+                     feature_type=FEATURE_TYPE):
     """Classify a baby cry audio file"""
     
     # Check if model exists
@@ -25,9 +27,15 @@ def predict_baby_cry(audio_file_path, model_path=MODEL_SAVE_PATH,
     with open(label_encoder_path, 'rb') as f:
         label_encoder = pickle.load(f)
     
-    # Extract features
-    print(f"Extracting features from {audio_file_path}...")
-    features = features_extractor(audio_file_path)
+    # Load scaler if exists
+    scaler = None
+    if Path(scaler_path).exists():
+        with open(scaler_path, 'rb') as f:
+            scaler = pickle.load(f)
+    
+    # Extract features with specified type
+    print(f"Extracting features ({feature_type}) from {audio_file_path}...")
+    features = features_extractor(audio_file_path, feature_type=feature_type)
     
     if features is None:
         print("Failed to extract features")
@@ -35,6 +43,8 @@ def predict_baby_cry(audio_file_path, model_path=MODEL_SAVE_PATH,
     
     # Reshape and predict
     features = features.reshape(1, -1)
+    if scaler is not None:
+        features = scaler.transform(features)
     predictions = model.predict(features, verbose=0)
     predicted_class_index = np.argmax(predictions)
     predicted_class = label_encoder.inverse_transform([predicted_class_index])[0]
