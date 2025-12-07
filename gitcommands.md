@@ -100,3 +100,23 @@ Collaborator:
 ✅ Push their branch to GitHub for you to review  
 
 This keeps `main` stable and makes collaboration smooth! 🎯
+
+
+## You can push your local branch directly to the remote, and Git will create the remote brach on GitHub automatically.
+
+If your local branch exists, just push it with the -u flag:
+```bash
+# First, make sure you're on the correct branch
+git checkout hybrid-feature
+
+### Then push it (this creates the remote branch automatically)
+git push -u origin hybrid-feature
+```
+
+The `-u` (or `--set-upstream`) flag sets up tracking so future pushes/pulls on this branch will automatically use `origin/hybrid-feature`.
+
+### After the first push
+Once you've used `-u` the first time, you can just use:
+```bash
+git push
+```
