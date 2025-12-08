@@ -102,7 +102,7 @@ Collaborator:
 This keeps `main` stable and makes collaboration smooth! 🎯
 
 
-## You can push your local branch directly to the remote, and Git will create the remote brach on GitHub automatically.
+## You can push your local branch directly to the remote, and Git will create the remote branch on GitHub automatically
 
 If your local branch exists, just push it with the -u flag:
 ```bash
