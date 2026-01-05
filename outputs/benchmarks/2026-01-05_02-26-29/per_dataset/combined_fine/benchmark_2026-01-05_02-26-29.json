@@ -1,0 +1,58 @@
+[
+  {
+    "dataset": "combined_fine",
+    "feature_type": "mfcc",
+    "test_accuracy": 0.5802469253540039,
+    "test_loss": 1.0788636207580566,
+    "train_accuracy": 0.8991769552230835,
+    "train_loss": 0.31014353036880493,
+    "num_features": 40,
+    "training_time": null,
+    "epochs_trained": 44,
+    "model_path": null,
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "combined_fine",
+    "feature_type": "mel",
+    "test_accuracy": 0.6131687164306641,
+    "test_loss": 1.0734655857086182,
+    "train_accuracy": 0.7438271641731262,
+    "train_loss": 0.6726642847061157,
+    "num_features": 40,
+    "training_time": null,
+    "epochs_trained": 64,
+    "model_path": null,
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "combined_fine",
+    "feature_type": "mfcc_mel",
+    "test_accuracy": 0.604938268661499,
+    "test_loss": 1.0751475095748901,
+    "train_accuracy": 0.8641975522041321,
+    "train_loss": 0.3845858573913574,
+    "num_features": 80,
+    "training_time": null,
+    "epochs_trained": 51,
+    "model_path": null,
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "combined_fine",
+    "feature_type": "hybrid",
+    "test_accuracy": 0.6213991641998291,
+    "test_loss": 1.0527713298797607,
+    "train_accuracy": 0.9207819104194641,
+    "train_loss": 0.23279783129692078,
+    "num_features": 96,
+    "training_time": null,
+    "epochs_trained": 63,
+    "model_path": null,
+    "kfold_mean": null,
+    "kfold_std": null
+  }
+]

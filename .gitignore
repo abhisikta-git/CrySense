@@ -12,3 +12,12 @@ outputs/visualizations/
 
 tempCodeRunnerFile.py
 todo.md
+
+# don't push models
+*.keras
+*.pkl
+
+data/02_clean/combined*/
+data/03_augmented/
+data/04_test_raw/
+data/04_test_clean/

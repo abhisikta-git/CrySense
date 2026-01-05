@@ -1,0 +1,19 @@
+======================================================================
+BENCHMARK RESULTS - DATASET2_BABY_CRYING
+======================================================================
+
+Date: 2026-01-05 02:52:08.694532
+Sample Rate: 8000 Hz
+K-Fold: False
+
+             dataset feature_type  test_accuracy  test_loss  train_accuracy  train_loss  num_features training_time  epochs_trained model_path kfold_mean kfold_std
+dataset2_baby_crying     mfcc_mel       0.521739   1.426054        0.873297    0.362410            80          None              55       None       None      None
+dataset2_baby_crying          mel       0.500000   1.389104        0.727520    0.756829            40          None              67       None       None      None
+dataset2_baby_crying         mfcc       0.489130   1.327043        0.866485    0.391378            40          None              45       None       None      None
+dataset2_baby_crying       hybrid       0.472826   1.358179        0.837875    0.485569            96          None              49       None       None      None
+
+BEST MODEL
+----------------------------------------------------------------------
+Feature: mfcc_mel
+Accuracy: 0.5217
+Loss: 1.4261

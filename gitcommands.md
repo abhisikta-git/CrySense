@@ -83,7 +83,7 @@ Collaborator:
 
 You:
 5. Get & test: git checkout feature
-6. Merge if good: git merge feature → push to main
+6. Merge if good: git merge feature -> push to main
 
 Collaborator:
 7. Update main: git pull origin main
@@ -94,12 +94,12 @@ Collaborator:
 
 ## **Key rules \:**
 
-✅ Always create a new branch for new work  
-✅ Never work directly on `main`  
-✅ Always `git pull origin main` before creating a new branch  
-✅ Push their branch to GitHub for you to review  
+- Always create a new branch for new work  
+- Never work directly on `main`  
+- Always `git pull origin main` before creating a new branch  
+- Push their branch to GitHub for you to review  
 
-This keeps `main` stable and makes collaboration smooth! 🎯
+This keeps `main` stable and makes collaboration smooth!
 
 
 ## You can push your local branch directly to the remote, and Git will create the remote branch on GitHub automatically

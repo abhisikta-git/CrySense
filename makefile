@@ -44,12 +44,20 @@ convert:
 		python ./src/convert_to_wav.py $(FILE); \
 	fi
 
-preprocess:
-	@if [ -z "$(FILE)" ]; then \
-		echo "Usage: make preprocess FILE=path/to/audio.wav"; \
-	else \
-		python ./src/preprocess.py $(FILE); \
-	fi
+# preprocess:
+# 	@if [ -z "$(FILE)" ]; then \
+# 		echo "Usage: make preprocess FILE=path/to/audio.wav"; \
+# 	else \
+# 		python ./src/preprocess.py $(FILE); \
+# 	fi
+
+pp:
+	python src/preprocess.py data/01_raw_original
+
+preprocess1:
+	python src/preprocess.py data/01_raw_original/dataset1_donateacry
+preprocess2:
+	python src/preprocess.py data/01_raw_original/dataset2_baby_crying
 
 visualize:
 	@if [ -z "$(FILE)" ]; then \
@@ -59,6 +67,8 @@ visualize:
 	fi
 
 # aliases
+pp1: preprocess1
+pp2: preprocess2
 vis: visualize
 v: visualize
 aug: augment

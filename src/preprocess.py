@@ -2,35 +2,27 @@ import ffmpeg
 from pathlib import Path
 from typing import Optional, List
 
-from utils import log
+from utils.logging_utils import log
 from config import (
-    SAMPLE_RATE, CHANNELS, PREPROCESSED_AUDIO_DIR, PREPROCESS_LOG,
-    SILENCE_THRESHOLD_DB, SILENCE_DURATION_SEC, HIGHPASS_FREQ_HZ, LOWPASS_FREQ_HZ
+    SAMPLE_RATE, CHANNELS, CLEAN_AUDIO_DIR, PREPROCESS_LOG,
+    SILENCE_THRESHOLD_DB, SILENCE_DURATION_SEC,
+    HIGHPASS_FREQ_HZ, LOWPASS_FREQ_HZ
 )
 
 # ============================================================================
 # Configuration
 # ============================================================================
-OUTPUT_DIR = Path("data/preprocessed_audio")
-LOG_FILE = Path("outputs/logs/preprocess_log.txt")
-
-# SAMPLE_RATE = 16000
-# CHANNELS = 1
-
-# # Audio filter thresholds - tuned for baby cry ML preprocessing
-# SILENCE_THRESHOLD_DB = "-50dB"  # Lower threshold to preserve quiet sounds
-# SILENCE_DURATION_SEC = 2.0      # Only trim long silences (2+ seconds)
-# HIGHPASS_FREQ_HZ = 200          # Remove rumble while keeping cry fundamentals
-# LOWPASS_FREQ_HZ = 8000          # Preserve upper harmonics of baby cries
+OUTPUT_DIR = CLEAN_AUDIO_DIR
+LOG_FILE = PREPROCESS_LOG
 
 
 # ============================================================================
 # Directory Setup
 # ============================================================================
-# def ensure_directories():
-#     """Create output and log directories if they don't exist."""
-#     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-#     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+def ensure_directories():
+    """Create output and log directories if they don't exist."""
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 
 # ============================================================================
@@ -68,9 +60,19 @@ def calculate_output_path(
     If base_input_dir is provided and input_path is within it, the relative
     directory structure is preserved under OUTPUT_DIR.
     """
-    if base_input_dir and input_path.is_relative_to(base_input_dir):
-        relative_subdir = input_path.parent.relative_to(base_input_dir)
-        output_dir = OUTPUT_DIR / relative_subdir
+    if base_input_dir:
+        # Case 1: running on 01_raw_original
+        if base_input_dir.name == "01_raw_original":
+            # Find dataset name as first folder after raw root
+            relative_to_raw = input_path.relative_to(base_input_dir)
+            dataset_name = relative_to_raw.parts[0]
+            class_subdir = Path(*relative_to_raw.parts[1:-1])
+        # Case 2: running on a single dataset
+        else:
+            dataset_name = base_input_dir.name
+            class_subdir = input_path.parent.relative_to(base_input_dir)
+
+        output_dir = OUTPUT_DIR / dataset_name / class_subdir
     else:
         output_dir = OUTPUT_DIR
     
@@ -119,7 +121,21 @@ def execute_ffmpeg_conversion(input_path: Path, output_path: Path) -> bool:
     Logs any errors encountered during processing.
     """
     try:
+        # Probe original audio info
+        probe = ffmpeg.probe(str(input_path))
+        original_sr = int(
+            next(
+                s["sample_rate"]
+                for s in probe["streams"]
+                if s["codec_type"] == "audio"
+            )
+        )
+        # log(LOG_FILE, f"{input_path.name} | original SR = {original_sr}")
+
+	# Load audio stream
         stream = ffmpeg.input(str(input_path))
+
+        # Apply filters (AFTER probe)
         stream = apply_audio_filters(stream)
         
         (
@@ -128,7 +144,7 @@ def execute_ffmpeg_conversion(input_path: Path, output_path: Path) -> bool:
                 str(output_path),
                 acodec="pcm_s16le",  # 16-bit PCM
                 ac=CHANNELS,          # Mono
-                ar=SAMPLE_RATE,       # 16kHz
+                ar=SAMPLE_RATE,       # 8kHz
                 f="wav"
             )
             .overwrite_output()
@@ -156,12 +172,23 @@ def verify_output(output_path: Path, input_name: str) -> bool:
     Logs file size if successful, logs failure if empty or missing.
     """
     if output_path.exists() and output_path.stat().st_size > 0:
-        file_size = output_path.stat().st_size
-        log(LOG_FILE, f"Saved: {output_path} ({file_size:,} bytes)")
+        # Log full details to file only
+        log(
+            LOG_FILE,
+            f"SAVED {output_path} ({output_path.stat().st_size} bytes)"
+        )
+
+        # Clean console output (ASCII only)
+        dataset = output_path.parents[1].name
+        category = output_path.parents[0].name
+        print(f"[ OK ] {dataset} / {category} / {output_path.name}")
+
         return True
-    else:
-        log(LOG_FILE, f"Failed: Empty output for {input_name}")
-        return False
+    
+    # Failure case
+    log(LOG_FILE, f"FAILED empty output for {input_name}")
+    print(f"[FAIL] {input_name}")
+    return False
 
 
 # ============================================================================
@@ -191,7 +218,7 @@ def preprocess_file(
     # Calculate output path
     output_path = calculate_output_path(input_path, base_input_dir)
     
-    log(LOG_FILE, f"Processing {input_path.name} -> {output_path}")
+    # log(LOG_FILE, f"Processing {input_path.name} -> {output_path}")
     
     # Execute ffmpeg conversion
     if not execute_ffmpeg_conversion(input_path, output_path):
@@ -207,17 +234,32 @@ def preprocess_file(
 # ============================================================================
 # Batch Processing
 # ============================================================================
+
+# def collect_audio_files(directory: Path) -> List[Path]:
+#     """Recursively collect all files from a directory."""
+#     return [file for file in directory.rglob("*") if file.is_file()]
+
+AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".flac", ".ogg"}
+
 def collect_audio_files(directory: Path) -> List[Path]:
-    """Recursively collect all files from a directory."""
-    return [file for file in directory.rglob("*") if file.is_file()]
+    return [
+        f for f in directory.rglob("*")
+        if f.is_file() and f.suffix.lower() in AUDIO_EXTENSIONS
+    ]
+
 
 
 def preprocess_directory(input_dir: Path) -> List[Path]:
     """Process all audio files in a directory recursively."""
     processed_files = []
     audio_files = collect_audio_files(input_dir)
+
+    # Clean, readable dataset header (printed ONCE)
+    print("\n========================================")
+    print(f" Cleaning dataset: {input_dir.name}")
+    print("========================================")
     
-    log(LOG_FILE, f"Found {len(audio_files)} files in {input_dir}")
+    # log(LOG_FILE, f"Found {len(audio_files)} files in {input_dir}")
     
     for file in audio_files:
         output = preprocess_file(file, base_input_dir=input_dir)
@@ -281,13 +323,23 @@ def main():
         sys.exit(1)
     
     input_path = sys.argv[1]
+
+    print("\n========================================")
+    print(" Audio preprocessing configuration")
+    print("========================================")
+    print(f" Target sample rate : {SAMPLE_RATE} Hz")
+    print(f" Channels           : {'mono' if CHANNELS == 1 else CHANNELS}")
+    print(f" Output directory   : {CLEAN_AUDIO_DIR}")
+    print("========================================")
+
     processed = preprocess(input_path)
     
-    print(f"\nSuccessfully processed {len(processed)} file(s)")
-    if processed:
-        print("\nOutput files:")
-        for path in processed:
-            print(f"  - {path}")
+    print(f"\nProcessed {len(processed)} files successfully")
+
+    # if processed:
+    #     print("\nOutput files:")
+    #     for path in processed:
+    #         print(f"  - {path}")
 
 
 if __name__ == "__main__":

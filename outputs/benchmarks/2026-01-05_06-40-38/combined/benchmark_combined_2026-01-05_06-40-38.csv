@@ -1,0 +1,5 @@
+dataset,data_source,feature_type,test_accuracy,test_loss,train_accuracy,train_loss,num_features,training_time,epochs_trained,model_path,kfold_mean,kfold_std
+combined_binary,02_clean,mfcc,0.7160493731498718,0.5216053128242493,0.7880658507347107,0.4463930130004883,40,8.21938681602478,10,models/baby_cry_model_benchmark_mfcc.keras,,
+combined_binary,02_clean,mel,0.7119341492652893,0.6032653450965881,0.6625514626502991,0.6128062009811401,40,7.81662392616272,10,models/baby_cry_model_benchmark_mel.keras,,
+combined_binary,02_clean,mfcc_mel,0.748971164226532,0.5649715662002563,0.702674925327301,0.5365282297134399,80,7.720519542694092,10,models/baby_cry_model_benchmark_mfcc_mel.keras,,
+combined_binary,02_clean,hybrid,0.7283950448036194,0.5457427501678467,0.7788065671920776,0.4644828140735626,96,8.124966859817505,10,models/baby_cry_model_benchmark_hybrid.keras,,

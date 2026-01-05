@@ -1,0 +1,62 @@
+[
+  {
+    "dataset": "combined_binary",
+    "data_source": "02_clean",
+    "feature_type": "mfcc",
+    "test_accuracy": 0.7160493731498718,
+    "test_loss": 0.5216053128242493,
+    "train_accuracy": 0.7880658507347107,
+    "train_loss": 0.4463930130004883,
+    "num_features": 40,
+    "training_time": 8.21938681602478,
+    "epochs_trained": 10,
+    "model_path": "models/baby_cry_model_benchmark_mfcc.keras",
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "combined_binary",
+    "data_source": "02_clean",
+    "feature_type": "mel",
+    "test_accuracy": 0.7119341492652893,
+    "test_loss": 0.6032653450965881,
+    "train_accuracy": 0.6625514626502991,
+    "train_loss": 0.6128062009811401,
+    "num_features": 40,
+    "training_time": 7.81662392616272,
+    "epochs_trained": 10,
+    "model_path": "models/baby_cry_model_benchmark_mel.keras",
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "combined_binary",
+    "data_source": "02_clean",
+    "feature_type": "mfcc_mel",
+    "test_accuracy": 0.748971164226532,
+    "test_loss": 0.5649715662002563,
+    "train_accuracy": 0.702674925327301,
+    "train_loss": 0.5365282297134399,
+    "num_features": 80,
+    "training_time": 7.720519542694092,
+    "epochs_trained": 10,
+    "model_path": "models/baby_cry_model_benchmark_mfcc_mel.keras",
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "combined_binary",
+    "data_source": "02_clean",
+    "feature_type": "hybrid",
+    "test_accuracy": 0.7283950448036194,
+    "test_loss": 0.5457427501678467,
+    "train_accuracy": 0.7788065671920776,
+    "train_loss": 0.4644828140735626,
+    "num_features": 96,
+    "training_time": 8.124966859817505,
+    "epochs_trained": 10,
+    "model_path": "models/baby_cry_model_benchmark_hybrid.keras",
+    "kfold_mean": null,
+    "kfold_std": null
+  }
+]

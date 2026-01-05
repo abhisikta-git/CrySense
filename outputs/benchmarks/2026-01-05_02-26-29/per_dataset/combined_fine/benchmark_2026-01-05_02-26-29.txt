@@ -1,0 +1,19 @@
+======================================================================
+BENCHMARK RESULTS - COMBINED_FINE
+======================================================================
+
+Date: 2026-01-05 02:40:06.966410
+Sample Rate: 8000 Hz
+K-Fold: False
+
+      dataset feature_type  test_accuracy  test_loss  train_accuracy  train_loss  num_features training_time  epochs_trained model_path kfold_mean kfold_std
+combined_fine       hybrid       0.621399   1.052771        0.920782    0.232798            96          None              63       None       None      None
+combined_fine          mel       0.613169   1.073466        0.743827    0.672664            40          None              64       None       None      None
+combined_fine     mfcc_mel       0.604938   1.075148        0.864198    0.384586            80          None              51       None       None      None
+combined_fine         mfcc       0.580247   1.078864        0.899177    0.310144            40          None              44       None       None      None
+
+BEST MODEL
+----------------------------------------------------------------------
+Feature: hybrid
+Accuracy: 0.6214
+Loss: 1.0528

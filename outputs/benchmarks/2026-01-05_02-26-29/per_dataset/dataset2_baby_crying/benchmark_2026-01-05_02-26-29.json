@@ -1,0 +1,58 @@
+[
+  {
+    "dataset": "dataset2_baby_crying",
+    "feature_type": "mfcc",
+    "test_accuracy": 0.489130437374115,
+    "test_loss": 1.3270434141159058,
+    "train_accuracy": 0.8664849996566772,
+    "train_loss": 0.391378253698349,
+    "num_features": 40,
+    "training_time": null,
+    "epochs_trained": 45,
+    "model_path": null,
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "dataset2_baby_crying",
+    "feature_type": "mel",
+    "test_accuracy": 0.5,
+    "test_loss": 1.389103889465332,
+    "train_accuracy": 0.7275204062461853,
+    "train_loss": 0.7568288445472717,
+    "num_features": 40,
+    "training_time": null,
+    "epochs_trained": 67,
+    "model_path": null,
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "dataset2_baby_crying",
+    "feature_type": "mfcc_mel",
+    "test_accuracy": 0.52173912525177,
+    "test_loss": 1.4260541200637817,
+    "train_accuracy": 0.8732969760894775,
+    "train_loss": 0.36241036653518677,
+    "num_features": 80,
+    "training_time": null,
+    "epochs_trained": 55,
+    "model_path": null,
+    "kfold_mean": null,
+    "kfold_std": null
+  },
+  {
+    "dataset": "dataset2_baby_crying",
+    "feature_type": "hybrid",
+    "test_accuracy": 0.4728260934352875,
+    "test_loss": 1.3581794500350952,
+    "train_accuracy": 0.8378746509552002,
+    "train_loss": 0.4855688512325287,
+    "num_features": 96,
+    "training_time": null,
+    "epochs_trained": 49,
+    "model_path": null,
+    "kfold_mean": null,
+    "kfold_std": null
+  }
+]
