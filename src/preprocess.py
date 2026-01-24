@@ -1,10 +1,12 @@
+# src/preprocess.py
+
 import ffmpeg
 from pathlib import Path
 from typing import Optional, List
 
-from utils.logging_utils import log
+# from utils.logging_utils import log
 from config import (
-    SAMPLE_RATE, CHANNELS, CLEAN_AUDIO_DIR, PREPROCESS_LOG,
+    SAMPLE_RATE, CHANNELS, CLEAN_AUDIO_DIR,
     SILENCE_THRESHOLD_DB, SILENCE_DURATION_SEC,
     HIGHPASS_FREQ_HZ, LOWPASS_FREQ_HZ
 )
@@ -13,8 +15,6 @@ from config import (
 # Configuration
 # ============================================================================
 OUTPUT_DIR = CLEAN_AUDIO_DIR
-LOG_FILE = PREPROCESS_LOG
-
 
 # ============================================================================
 # Directory Setup
@@ -22,8 +22,6 @@ LOG_FILE = PREPROCESS_LOG
 def ensure_directories():
     """Create output and log directories if they don't exist."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
-
 
 # ============================================================================
 # Audio Validation
@@ -43,7 +41,7 @@ def has_audio_stream(file_path: Path) -> bool:
         ]
         return len(audio_streams) > 0
     except Exception as e:
-        log(LOG_FILE, f"Invalid audio file {file_path.name}: {e}")
+        print(f"[SKIP] Invalid audio file: {file_path.name}")
         return False
 
 
@@ -100,6 +98,7 @@ def apply_audio_filters(stream):
     """
     return (
         stream
+        .filter("highpass", f=20)  # DC offset removal
         .filter(
             "silenceremove",
             start_periods=1,
@@ -107,7 +106,10 @@ def apply_audio_filters(stream):
             start_silence=SILENCE_DURATION_SEC,
             # No stop_periods - preserve natural ending and pauses
         )
-        .filter("dynaudnorm")
+        # .filter("pan", "mono|c0=0.5*c0+0.5*c1")  # Explicit stereo->mono
+        .filter("dynaudnorm", framelen=500, gausssize=31, peak=0.95)
+        # .filter("dynaudnorm")
+        .filter("alimiter", limit=0.95, attack=5, release=50)  # Prevent clipping
         .filter("highpass", f=HIGHPASS_FREQ_HZ)
         .filter("lowpass", f=LOWPASS_FREQ_HZ)
     )
@@ -118,7 +120,6 @@ def execute_ffmpeg_conversion(input_path: Path, output_path: Path) -> bool:
     Run ffmpeg to convert and filter audio file.
     
     Returns True if conversion succeeded, False otherwise.
-    Logs any errors encountered during processing.
     """
     try:
         # Probe original audio info
@@ -130,9 +131,9 @@ def execute_ffmpeg_conversion(input_path: Path, output_path: Path) -> bool:
                 if s["codec_type"] == "audio"
             )
         )
-        # log(LOG_FILE, f"{input_path.name} | original SR = {original_sr}")
+        print(f"[INFO] {input_path.name} | original SR = {original_sr}")
 
-	# Load audio stream
+        # Load audio stream
         stream = ffmpeg.input(str(input_path))
 
         # Apply filters (AFTER probe)
@@ -153,14 +154,10 @@ def execute_ffmpeg_conversion(input_path: Path, output_path: Path) -> bool:
         return True
         
     except ffmpeg.Error as e:
-        log(LOG_FILE, f"Error processing {input_path.name}")
+        print(f"[ERROR] FFmpeg failed for {input_path.name}")
         if e.stderr:
-            error_msg = e.stderr.decode("utf-8", errors="ignore")
-            log(LOG_FILE, f"FFmpeg error: {error_msg}")
-            print(f"FFmpeg error for {input_path.name}:")
-            print(error_msg)
+            print(e.stderr.decode("utf-8", errors="ignore"))
         return False
-
 
 # ============================================================================
 # Output Verification
@@ -168,17 +165,8 @@ def execute_ffmpeg_conversion(input_path: Path, output_path: Path) -> bool:
 def verify_output(output_path: Path, input_name: str) -> bool:
     """
     Verify that the output file was created and has content.
-    
-    Logs file size if successful, logs failure if empty or missing.
     """
     if output_path.exists() and output_path.stat().st_size > 0:
-        # Log full details to file only
-        log(
-            LOG_FILE,
-            f"SAVED {output_path} ({output_path.stat().st_size} bytes)"
-        )
-
-        # Clean console output (ASCII only)
         dataset = output_path.parents[1].name
         category = output_path.parents[0].name
         print(f"[ OK ] {dataset} / {category} / {output_path.name}")
@@ -186,7 +174,6 @@ def verify_output(output_path: Path, input_name: str) -> bool:
         return True
     
     # Failure case
-    log(LOG_FILE, f"FAILED empty output for {input_name}")
     print(f"[FAIL] {input_name}")
     return False
 
@@ -207,18 +194,15 @@ def preprocess_file(
     
     # Validate input file exists
     if not input_path.exists():
-        log(LOG_FILE, f"File not found: {input_path}")
+        print(f"[SKIP] File not found: {input_path}")
         return None
     
     # Verify it's a valid audio file
     if not has_audio_stream(input_path):
-        log(LOG_FILE, f"Skipping {input_path.name} - not a valid audio file")
         return None
     
     # Calculate output path
     output_path = calculate_output_path(input_path, base_input_dir)
-    
-    # log(LOG_FILE, f"Processing {input_path.name} -> {output_path}")
     
     # Execute ffmpeg conversion
     if not execute_ffmpeg_conversion(input_path, output_path):
@@ -235,10 +219,6 @@ def preprocess_file(
 # Batch Processing
 # ============================================================================
 
-# def collect_audio_files(directory: Path) -> List[Path]:
-#     """Recursively collect all files from a directory."""
-#     return [file for file in directory.rglob("*") if file.is_file()]
-
 AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".flac", ".ogg"}
 
 def collect_audio_files(directory: Path) -> List[Path]:
@@ -246,7 +226,6 @@ def collect_audio_files(directory: Path) -> List[Path]:
         f for f in directory.rglob("*")
         if f.is_file() and f.suffix.lower() in AUDIO_EXTENSIONS
     ]
-
 
 
 def preprocess_directory(input_dir: Path) -> List[Path]:
@@ -258,8 +237,6 @@ def preprocess_directory(input_dir: Path) -> List[Path]:
     print("\n========================================")
     print(f" Cleaning dataset: {input_dir.name}")
     print("========================================")
-    
-    # log(LOG_FILE, f"Found {len(audio_files)} files in {input_dir}")
     
     for file in audio_files:
         output = preprocess_file(file, base_input_dir=input_dir)
@@ -286,7 +263,7 @@ def preprocess(input_target: str | Path) -> List[Path]:
     processed_files = []
     
     if not input_target.exists():
-        log(LOG_FILE, f"Invalid input path: {input_target}")
+        print(f"[ERROR] Invalid input path: {input_target}")
         return processed_files
     
     if input_target.is_file():
@@ -296,8 +273,7 @@ def preprocess(input_target: str | Path) -> List[Path]:
     
     elif input_target.is_dir():
         processed_files = preprocess_directory(input_target)
-    
-    log(LOG_FILE, f"Finished preprocessing {len(processed_files)} file(s).")
+
     return processed_files
 
 
@@ -335,12 +311,6 @@ def main():
     processed = preprocess(input_path)
     
     print(f"\nProcessed {len(processed)} files successfully")
-
-    # if processed:
-    #     print("\nOutput files:")
-    #     for path in processed:
-    #         print(f"  - {path}")
-
 
 if __name__ == "__main__":
     main()

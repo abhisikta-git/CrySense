@@ -13,19 +13,25 @@ from pathlib import Path
 from training import (
     prepare_data,
     train_regular_split,
-    train_kfold
+    train_kfold,
 )
+from training.training_curves import save_training_curves
 
 # Import configuration
 from config import (
-    MODEL_SAVE_PATH, LABEL_ENCODER_PATH, SCALER_PATH,
-    FEATURE_TYPE, CLEAN_AUDIO_DIR
+    FEATURE_TYPE, ACTIVE_TRAINING_DIR, TRAINING_CURVES_DIR
+)
+from utils.artifact_name_resolver import (
+    resolve_model_path,
+    resolve_label_encoder_path,
+    resolve_scaler_path,
 )
 
-BASE_PATH = CLEAN_AUDIO_DIR
+BASE_PATH = ACTIVE_TRAINING_DIR
 
 
-def train_model(base_path, use_kfold=False, feature_type=FEATURE_TYPE, save_suffix=""):
+def train_model(base_path, use_kfold=False, feature_type=FEATURE_TYPE, save_curves=False, curves_dir=None):
+
     """
     Main training function
     
@@ -33,13 +39,13 @@ def train_model(base_path, use_kfold=False, feature_type=FEATURE_TYPE, save_suff
         base_path: Path to training data
         use_kfold: If True, use K-Fold cross validation, else regular split
         feature_type: Type of features to extract ('mfcc', 'mel', 'mfcc_mel', 'hybrid')
-        save_suffix: Suffix to add to saved model files
     
     Returns:
         model: Trained model
         label_encoder: Fitted label encoder
         metrics: Dictionary of training metrics
     """
+
     start_time = time.time()
     
     # Step 1: Load and prepare data
@@ -51,6 +57,10 @@ def train_model(base_path, use_kfold=False, feature_type=FEATURE_TYPE, save_suff
     num_features = X_scaled.shape[1]
     num_classes = y_onehot.shape[1]
     
+    training_mode = "kfold" if use_kfold else "regular"
+    model_path = resolve_model_path(feature_type, training_mode, base_path)
+    # model_path = resolve_model_path(feature_type, training_mode)
+
     print(f"\nModel Configuration:")
     print(f"  Features: {num_features}")
     print(f"  Classes: {num_classes}")
@@ -58,22 +68,26 @@ def train_model(base_path, use_kfold=False, feature_type=FEATURE_TYPE, save_suff
     
     # Step 2: Train using selected method
     if use_kfold:
-        model, metrics = train_kfold(
+        model, metrics, history = train_kfold(
             X_scaled, y_onehot, y_encoded, 
-            num_features, num_classes, label_encoder, save_suffix
+            num_features, num_classes, label_encoder,
+            model_path=model_path
         )
     else:
-        model, metrics = train_regular_split(
+        model, metrics, history = train_regular_split(
             X_scaled, y_onehot, y_encoded,
-            num_features, num_classes, label_encoder, save_suffix
+            num_features, num_classes, label_encoder,
+            model_path=model_path
         )
     
     # Step 3: Add training time to metrics
     metrics['training_time'] = time.time() - start_time
     
     # Step 4: Save scaler and label encoder
-    label_encoder_path = LABEL_ENCODER_PATH.parent / f"{LABEL_ENCODER_PATH.stem}{save_suffix}.pkl"
-    scaler_path = SCALER_PATH.parent / f"{SCALER_PATH.stem}{save_suffix}.pkl"
+    # label_encoder_path = resolve_label_encoder_path(feature_type)
+    # scaler_path = resolve_scaler_path(feature_type)
+    label_encoder_path = resolve_label_encoder_path(feature_type, training_mode, base_path)
+    scaler_path = resolve_scaler_path(feature_type, training_mode, base_path)
     
     with open(label_encoder_path, 'wb') as f:
         pickle.dump(label_encoder, f)
@@ -83,8 +97,15 @@ def train_model(base_path, use_kfold=False, feature_type=FEATURE_TYPE, save_suff
     print(f"\n>> Label encoder saved to {label_encoder_path}")
     print(f">> Feature scaler saved to {scaler_path}")
     print(f"\nTotal training time: {metrics['training_time']:.2f} seconds")
-    
-    return model, label_encoder, metrics
+
+    if save_curves and history is not None:
+        save_training_curves(
+            history,
+            curves_dir,
+            run_id=model_path.stem
+        )
+
+    return model, label_encoder, metrics, history
 
 
 # ==================== Command Line Interface ====================
@@ -138,11 +159,12 @@ Examples:
     print(f"  Data path: {BASE_PATH}")
     print("="*70 + "\n")
     
-    # Run training
-    model, label_encoder, metrics = train_model(
-        BASE_PATH, 
-        use_kfold=use_kfold, 
-        feature_type=feature_type
+    model, label_encoder, metrics, _ = train_model(
+        BASE_PATH,
+        use_kfold=use_kfold,
+        feature_type=feature_type,
+        save_curves=True,
+        curves_dir=TRAINING_CURVES_DIR
     )
     
     # Print final status

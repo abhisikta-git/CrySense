@@ -1,4 +1,4 @@
-# training_utils.py
+# src/utils/training_utils.py
 
 from config import MODEL_TRAINING_DIRS
 

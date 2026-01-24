@@ -1,4 +1,4 @@
-# dataset_stats.py
+# src/utils/dataset_stats.py
 """
 Dataset statistics and sanity checks.
 

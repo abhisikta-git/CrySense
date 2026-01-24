@@ -1,23 +1,29 @@
+# python virtual environment
 .env/
 .venv/
 env/
 venv/
-.archive/
+
+# models
+*.keras
+*.pkl
+
+# modified datasets
+data/02_clean/combined*/
+data/03_augmented/
+data/04_test_raw/
+data/05_test_clean/
+
+# outputs
+outputs/
+
+
 __pycache__/
-outputs/logs/
-outputs/visualizations/
 
 *.pyc
 .DS_Store
 
 tempCodeRunnerFile.py
+
+.archive/
 todo.md
-
-# don't push models
-*.keras
-*.pkl
-
-data/02_clean/combined*/
-data/03_augmented/
-data/04_test_raw/
-data/04_test_clean/

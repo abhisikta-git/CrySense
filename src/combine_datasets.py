@@ -1,4 +1,4 @@
-# combine_datasets.py
+# src/combine_datasets.py
 
 from pathlib import Path
 import shutil

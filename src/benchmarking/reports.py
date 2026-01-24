@@ -16,12 +16,17 @@ def generate_dataset_report(results, dataset_name, run_dir, use_kfold):
     """
     Generate CSV, JSON, and TXT reports for ONE dataset.
     """
-    df = pd.DataFrame(results).sort_values("test_accuracy", ascending=False)
+    # Per-dataset summary reports are intentionally disabled.
+    # Class-wise metrics are saved via class_stats.py
+    return
+
+    
+    # df = pd.DataFrame(results).sort_values("test_accuracy", ascending=False)
+    df = pd.DataFrame(results).drop(columns=["classification_report"], errors="ignore") \
+                          .sort_values("test_accuracy", ascending=False)
+
     timestamp = run_dir.name
     
-    out_dir = run_dir / "per_dataset" / dataset_name
-    out_dir.mkdir(parents=True, exist_ok=True)
-
     # CSV
     df.to_csv(out_dir / f"benchmark_{timestamp}.csv", index=False)
 
@@ -54,7 +59,17 @@ def generate_combined_report(all_results, run_dir, use_kfold):
     """
     Generate combined CSV, JSON, and TXT report across datasets.
     """
-    df = pd.DataFrame(all_results)
+    # Strip y_true, y_pred, labels from results before saving
+    # (They're only needed for confusion matrices, already generated)
+    clean_results = []
+    for result in all_results:
+        clean_result = {k: v for k, v in result.items() 
+                       if k not in ['y_true', 'y_pred', 'labels']}
+        clean_results.append(clean_result)
+    
+    # df = pd.DataFrame(all_results).drop(columns=["classification_report"], errors="ignore")
+    df = pd.DataFrame(clean_results).drop(columns=["classification_report"], errors="ignore")
+
     timestamp = run_dir.name
     out_dir = run_dir / "combined"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -63,8 +78,11 @@ def generate_combined_report(all_results, run_dir, use_kfold):
     df.to_csv(out_dir / f"benchmark_combined_{timestamp}.csv", index=False)
 
     # JSON
+    # JSON - use clean_results instead of all_results
     with open(out_dir / f"benchmark_combined_{timestamp}.json", "w") as f:
-        json.dump(all_results, f, indent=2)
+        json.dump(clean_results, f, indent=2)  # Changed from all_results
+    # with open(out_dir / f"benchmark_combined_{timestamp}.json", "w") as f:
+    #     json.dump(all_results, f, indent=2)
 
     # TXT
     with open(out_dir / f"benchmark_combined_{timestamp}.txt", "w") as f:

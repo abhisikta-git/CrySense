@@ -1,10 +1,32 @@
 from pathlib import Path
 
+# ==================== Augmentation Target Policy ====================
+
+# How to choose target sample count per class
+# Options: "mean", "median", "max", "percentile_?" (eg: percentile_75)
+AUGMENT_TARGET_STRATEGY = "mean"
+
+# Safety bounds
+AUGMENT_MIN_SAMPLES = 50      # never go below this
+AUGMENT_MAX_SAMPLES = None    # or e.g. 500 to cap explosion
+
+# Audio Length Policy
+
+TARGET_DURATION_SEC = 3          # seconds
+# options: "random_crop", "center_crop", "tile"
+# FIX_LENGTH_STRATEGY = "random_crop"  
+FIX_LENGTH_STRATEGY = "center_crop"
+
+
+MIN_DURATION_SEC = 0.5  # Skip files shorter than this
+
 # ==================== Training Parameters ====================
+LEARNING_RATE = 0.001
 TEST_SIZE = 0.2
 RANDOM_STATE = 42
 BATCH_SIZE = 32
-EPOCHS = 10
+EPOCHS = 100
+KFOLD_SPLITS = 5
 
 # ==================== Audio Processing ====================
 SAMPLE_RATE = 8000  # Dataset 1 already sampled at this rate
@@ -14,7 +36,7 @@ N_MELS = 40         # Number of Mel bands
 
 # Feature extraction type: 'mfcc', 'mel', 'mfcc_mel', 'hybrid'
 FEATURE_TYPES = ['mfcc', 'mel', 'mfcc_mel', 'hybrid']
-FEATURE_TYPE = 'hybrid'  # Change this to switch feature types
+FEATURE_TYPE = 'mfcc'  # Change this to switch feature types
 
 # ==================== Audio Filters (Preprocessing) ====================
 # SILENCE_THRESHOLD = "-35dB"
@@ -23,7 +45,7 @@ FEATURE_TYPE = 'hybrid'  # Change this to switch feature types
 # LOWPASS_FREQ = 7500
 
 # Audio filter thresholds - tuned for baby cry ML preprocessing
-SILENCE_THRESHOLD_DB = "-50dB"  # Lower threshold to preserve quiet sounds
+SILENCE_THRESHOLD_DB = "-40dB"  # Lower threshold to preserve quiet sounds
 # SILENCE_DURATION_SEC = 2.0      # Only trim long silences (2+ seconds)
 SILENCE_DURATION_SEC = 1.0      # Only trim long silences (2+ seconds)
 HIGHPASS_FREQ_HZ = 200          # Remove rumble while keeping cry fundamentals
@@ -60,40 +82,39 @@ CLEAN_DATASET2_DIR = CLEAN_AUDIO_DIR / "dataset2_baby_crying"
 
 # ==================== Model Files ====================
 MODEL_DIR = Path("models")
-MODEL_SAVE_PATH = MODEL_DIR / "baby_cry_model.keras"
+MODEL_SAVE_PATH = MODEL_DIR / "model.keras"
 LABEL_ENCODER_PATH = MODEL_DIR / "label_encoder.pkl"
 SCALER_PATH = MODEL_DIR / "feature_scaler.pkl"
 
 # ==================== Output Files ====================
 OUTPUT_DIR = Path("outputs")
 
+# ==================== Benchmark Output ====================
+BENCHMARKS_DIR = OUTPUT_DIR / "benchmarks"
+BENCHMARKS_DIR = OUTPUT_DIR / "benchmarks"
+CONFUSION_MATRIX_DIRNAME = "confusion_matrices"  # Under visualization folder
+
+# ==================== Visualization Directories ====================
 VIS_DIR = OUTPUT_DIR / "visualizations"
+TRAINING_CURVES_DIR = VIS_DIR / "training_curves"
 
 # ==================== Logging ====================
 LOG_DIR = OUTPUT_DIR / "logs"
 PREPROCESS_LOG = LOG_DIR / "preprocess_log.txt"
 TRAINING_LOG = LOG_DIR / "training_log.txt"
 
-# Ensure directories exist
-for directory in [BASE_DATA_DIR, RAW_AUDIO_DIR, CLEAN_AUDIO_DIR, AUGMENTED_AUDIO_DIR,
-                  TEST_RAW_DIR, TEST_CLEAN_DIR,
-                  OUTPUT_DIR, VIS_DIR, LOG_DIR,
-                  MODEL_DIR]:
-    directory.mkdir(parents=True, exist_ok=True)
+# ==================== Active Training Dataset ====================
 
-
-
-# MODEL_TRAINING_DIRS = [AUGMENTED_AUDIO_DIR, # priority 1
-#                        CLEAN_AUDIO_DIR,     # priority 2
-#                        RAW_AUDIO_DIR        # priority 3
-# ]
+ACTIVE_TRAINING_DIR = AUGMENTED_AUDIO_DIR / "dataset1_donateacry"
 
 MODEL_TRAINING_DIRS = [
     # Clean datasets (Baseline)
     # CLEAN_AUDIO_DIR / "combined_fine",
     # CLEAN_AUDIO_DIR / "combined_medium",
     # CLEAN_AUDIO_DIR / "combined_coarse",
-    CLEAN_AUDIO_DIR / "combined_binary",
+    # CLEAN_AUDIO_DIR / "combined_binary",
+    CLEAN_AUDIO_DIR / "dataset1_donateacry",
+    # CLEAN_AUDIO_DIR / "dataset2_baby_crying",
     # CLEAN_DATASET1_DIR,
     # CLEAN_DATASET2_DIR,
     
@@ -102,6 +123,11 @@ MODEL_TRAINING_DIRS = [
     # AUGMENTED_AUDIO_DIR / "combined_medium",
     # AUGMENTED_AUDIO_DIR / "combined_coarse",
     # AUGMENTED_AUDIO_DIR / "combined_binary",
-    # AUGMENTED_AUDIO_DIR / "dataset1_donateacry",
+    AUGMENTED_AUDIO_DIR / "dataset1_donateacry",
     # AUGMENTED_AUDIO_DIR / "dataset2_baby_crying"
 ]
+
+# ==================== Benchmark Output Layout ====================
+
+PER_DATASET_METRICS_DIRNAME = "per_dataset_metrics"
+

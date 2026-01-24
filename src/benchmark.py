@@ -15,13 +15,22 @@ from benchmarking.reports import (
     generate_dataset_report,
     generate_combined_report
 )
-from benchmarking.plots import (
-    generate_dataset_plots,
-    generate_combined_plots
-)
+from benchmarking.plots import generate_all_plots
+from benchmarking.plots_comparison import generate_comparison_plots
+from benchmarking.confusion_matrix import generate_all_confusion_matrices 
+
 from benchmarking.class_stats import save_classwise_reports
 
 from config import MODEL_TRAINING_DIRS, OUTPUT_DIR
+
+def create_benchmark_run_dir():
+    """
+    Create benchmark run directory and return (run_dir, run_id)
+    """
+    run_id = datetime.now().strftime(RUN_ID_TIME_FORMAT)
+    run_dir = OUTPUT_DIR / BENCHMARKS_DIRNAME / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    return run_dir, run_id
 
 
 def main(use_kfold: bool = False):
@@ -34,9 +43,6 @@ def main(use_kfold: bool = False):
 
     RUN_DIR = OUTPUT_DIR / "benchmarks" / timestamp
     RUN_DIR.mkdir(parents=True, exist_ok=True)
-
-    PER_DATASET_DIR = RUN_DIR / "per_dataset"
-    PER_DATASET_DIR.mkdir(exist_ok=True)
 
     print("\n" + "=" * 70)
     print("STARTING DATASET BENCHMARK")
@@ -57,45 +63,60 @@ def main(use_kfold: bool = False):
         # Run dataset-level benchmark
         results = benchmark_dataset(
             dataset_dir=dataset_dir,
-            use_kfold=use_kfold
+            use_kfold=use_kfold,
+            save_artifacts="--save-artifacts" in sys.argv
         )
 
         if not results:
             print("  No valid results, skipping.")
             continue
 
-        # Reports + plots per dataset
-        # SKIPPED: User requested single consolidated file only
-        # generate_dataset_report(
-        #     results=results,
-        #     dataset_name=dataset_dir.name,
-        #     run_dir=RUN_DIR,
-        #     use_kfold=use_kfold
-        # )
-
-        # generate_dataset_plots(
+        # ------------------------------------------------------------
+        # Generate plots for this dataset
+        # ------------------------------------------------------------
+        # generate_all_plots(
         #     results=results,
         #     dataset_name=dataset_dir.name,
         #     timestamp=timestamp
         # )
+        generate_all_plots(
+            results=results,
+            run_dir=RUN_DIR
+        )
+
 
         all_results.extend(results)
+    
+    # ------------------------------------------------------------
+    # Derive comparison_source (DO NOT overwrite data_source)
+    # ------------------------------------------------------------
+    for r in all_results:
+        parent = r["data_source"].lower()
+
+        if "aug" in parent:
+            r["comparison_source"] = "augmented"
+        elif "clean" in parent:
+            r["comparison_source"] = "clean"
+        else:
+            r["comparison_source"] = "unknown"
 
     # ============================================================
     # Combined report + class-wise stats
     # ============================================================
     if all_results:
+        # Generate confusion matrices for all models
+        generate_all_confusion_matrices(all_results, RUN_DIR)
+
+        # Then generate reports (this will now haSve clean data without y_true/y_pred)
         generate_combined_report(
             all_results=all_results,
             run_dir=RUN_DIR,
             use_kfold=use_kfold
         )        
         save_classwise_reports(all_results, RUN_DIR)
+    
+    generate_comparison_plots(all_results, RUN_DIR)
 
-        # generate_combined_plots(
-        #     all_results=all_results,
-        #     timestamp=timestamp
-        # )
 
     print("\n" + "=" * 70)
     print(f"BENCHMARK COMPLETE | Total runs: {len(all_results)}")

@@ -9,7 +9,7 @@ from .data_loader import (
 )
 from .model_builder import build_model, get_callbacks
 from .trainer import train_regular_split, train_kfold
-from .evaluator import evaluate_classwise_metrics
+from .model_evaluator import evaluate_classwise_metrics
 
 __all__ = [
     'load_data_from_folders',

@@ -1,9 +1,8 @@
-# audio_features.py
+# src/utils/audio_features.py
 
 import librosa
 import numpy as np
 from config import N_MFCC, N_MELS
-
 
 
 def extract_mfcc(audio, sample_rate, n_mfcc=N_MFCC):

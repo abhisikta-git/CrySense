@@ -6,8 +6,21 @@ from tensorflow.keras import layers
 from tensorflow.keras.optimizers import Adam
 from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint, ReduceLROnPlateau
 
+from config import LEARNING_RATE
 
-def build_model(num_features, num_classes, learning_rate=0.001):
+class LrLogger(keras.callbacks.Callback):
+    """
+    Logs the learning rate at the end of each epoch
+    so it appears in history.history["lr"].
+    """
+    def on_epoch_end(self, epoch, logs=None):
+        if logs is not None:
+            logs["lr"] = float(
+                keras.backend.get_value(self.model.optimizer.learning_rate)
+            )
+
+
+def build_model(num_features, num_classes, learning_rate=LEARNING_RATE):
     """
     Build the neural network model
     
@@ -43,7 +56,7 @@ def build_model(num_features, num_classes, learning_rate=0.001):
     ])
     
     # Configure optimizer
-    optimizer = Adam(learning_rate=learning_rate)
+    optimizer = Adam(learning_rate)
     
     # Compile model
     model.compile(
@@ -92,4 +105,5 @@ def get_callbacks(model_path):
         verbose=1
     )
     
-    return [early_stop, checkpoint, reduce_lr]
+    # return [early_stop, checkpoint, reduce_lr]
+    return [early_stop, checkpoint, reduce_lr, LrLogger()]

@@ -1,5 +1,0 @@
-directory,feature_type,test_accuracy,test_loss,train_accuracy,train_loss,num_features,model_path,training_time,epochs_trained,kfold_mean,kfold_std
-augmented,hybrid,0.8539060354232788,0.6870278358459473,,,96,baby_cry_model_augmented_hybrid.keras,188.8953459262848,,0.8539060354232788,0.02081976445256368
-augmented,mfcc,0.8471946239471435,0.7490691661834716,,,40,baby_cry_model_augmented_mfcc.keras,158.57307839393616,,0.8471946239471435,0.017613210218989525
-augmented,mfcc_mel,0.84448322057724,0.7341818928718566,,,80,baby_cry_model_augmented_mfcc_mel.keras,188.50845575332642,,0.84448322057724,0.026411204791192182
-augmented,mel,0.8030425190925599,0.6880305647850037,,,40,baby_cry_model_augmented_mel.keras,196.98602986335754,,0.8030425190925599,0.037440227929444486

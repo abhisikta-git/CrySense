@@ -1,4 +1,4 @@
-# training/trainer.py
+# src/training/trainer.py
 """Training methods: regular split and k-fold cross validation"""
 
 import numpy as np
@@ -8,28 +8,79 @@ from sklearn.utils.class_weight import compute_class_weight
 from tensorflow import keras
 
 from .model_builder import build_model, get_callbacks
-from .evaluator import evaluate_classwise_metrics
+from .model_evaluator import evaluate_classwise_metrics
 from config import (
-    MODEL_SAVE_PATH, TEST_SIZE, RANDOM_STATE, BATCH_SIZE, EPOCHS
+    LEARNING_RATE, TEST_SIZE, RANDOM_STATE, BATCH_SIZE, EPOCHS, KFOLD_SPLITS
 )
 
 
-def train_regular_split(X_scaled, y_onehot, y_encoded, num_features, num_classes, 
-                        label_encoder, save_suffix=""):
+# -------------------------------------------------
+# Helper functions (common logic only)
+# -------------------------------------------------
+
+def _compute_class_weights(y_onehot):
+    """
+    Compute balanced class weights from one-hot encoded labels.
+    """
+    y_int = np.argmax(y_onehot, axis=1)
+    unique_classes = np.unique(y_int)
+    weights = compute_class_weight(
+        class_weight='balanced',
+        classes=unique_classes,
+        y=y_int
+    )
+    return dict(zip(unique_classes, weights))
+
+
+def _build_train_and_load_model(
+    X_train,
+    y_train,
+    X_val,
+    y_val,
+    num_features,
+    num_classes,
+    model_path
+):
+    """
+    Common model lifecycle:
+    build -> callbacks -> class weights -> train -> load best model
+    """
+    # Build fresh model
+    model = build_model(num_features, num_classes)
+
+    # Get callbacks (early stopping, checkpointing, learning rate reduction)
+    callbacks = get_callbacks(model_path)
+
+    # Calculate class weights
+    class_weights = _compute_class_weights(y_train)
+
+    # Train the model
+    start_time = time.time()
+    history = model.fit(
+        X_train, y_train,
+        validation_data=(X_val, y_val),
+        epochs=EPOCHS,
+        batch_size=BATCH_SIZE,
+        callbacks=callbacks,
+        class_weight=class_weights,
+        verbose=1
+    )
+
+    training_time = time.time() - start_time
+
+    # Load best model (saved by checkpoint callback)
+    model = keras.models.load_model(model_path)
+
+    return model, history, training_time
+
+
+# -------------------------------------------------
+# Training strategies
+# -------------------------------------------------
+
+def train_regular_split(X_scaled, y_onehot, y_encoded, num_features, num_classes, label_encoder, model_path):
     """
     Train model with regular train-test split
-    
-    Args:
-        X_scaled: Normalized feature matrix
-        y_onehot: One-hot encoded labels
-        y_encoded: Integer encoded labels (for stratification)
-        num_features: Number of input features
-        num_classes: Number of output classes
-        label_encoder: Fitted label encoder (for class names)
-        save_suffix: Suffix to add to saved model filename
-    
-    Returns:
-        Tuple of (trained_model, metrics_dict)
     """
     
     print("\n" + "="*70)
@@ -47,47 +98,37 @@ def train_regular_split(X_scaled, y_onehot, y_encoded, num_features, num_classes
     print(f"\nTraining set: {X_train.shape}")
     print(f"Testing set: {X_test.shape}")
     
-    # Build fresh model
-    model = build_model(num_features, num_classes)
-    
     # Determine model save path
-    model_path = MODEL_SAVE_PATH.parent / f"{MODEL_SAVE_PATH.stem}{save_suffix}.keras"
-    
-    # Get callbacks (early stopping, checkpointing, learning rate reduction)
-    callbacks = get_callbacks(model_path)
-    
-    # Calculate class weights
-    # Cleaner way:
-    y_integers = np.argmax(y_train, axis=1)
-    unique_classes = np.unique(y_integers)
-    weights = compute_class_weight(
-        class_weight='balanced',
-        classes=unique_classes,
-        y=y_integers
-    )
-    class_weights = dict(zip(unique_classes, weights))
-    
-    # print(f"Class weights: {class_weights}")
 
-    # Train the model
-    print("\nTraining model...")
-    start_time = time.time()
-    history = model.fit(
-        X_train, y_train,
-        validation_data=(X_test, y_test),
-        epochs=EPOCHS,
-        batch_size=BATCH_SIZE,
-        callbacks=callbacks,
-        class_weight=class_weights,
-        verbose=1
+    # Build, train and load model
+    model, history, training_time = _build_train_and_load_model(
+        X_train,
+        y_train,
+        X_test,
+        y_test,
+        num_features,
+        num_classes,
+        model_path
     )
-    
-    training_time = time.time() - start_time
     
     # Evaluate on test set
     test_loss, test_accuracy = model.evaluate(X_test, y_test, verbose=0)
     train_accuracy = history.history['accuracy'][-1]
     train_loss = history.history['loss'][-1]
+
+    # --------------------------------------------------
+    # Generate predictions for confusion matrix & logs
+    # --------------------------------------------------
+    y_pred_probs = model.predict(X_test, verbose=0)
+
+    # Convert probabilities to class indices
+    y_pred_encoded = y_pred_probs.argmax(axis=1)
+    y_true_encoded = y_test.argmax(axis=1)
+
+    # Decode to original class labels
+    y_pred = label_encoder.inverse_transform(y_pred_encoded)
+    y_true = label_encoder.inverse_transform(y_true_encoded)
+
     
     # Print summary
     print(f"\n{'='*70}")
@@ -99,11 +140,10 @@ def train_regular_split(X_scaled, y_onehot, y_encoded, num_features, num_classes
     print(f"Test Loss: {test_loss:.4f}")
     print(f"{'='*70}")
     
-    # Load best model (saved by checkpoint callback)
-    model = keras.models.load_model(model_path)
-    
     # Evaluate class-wise performance
-    evaluate_classwise_metrics(model, X_test, y_test, label_encoder)
+    report_dict, cm = evaluate_classwise_metrics(
+        model, X_test, y_test, label_encoder
+    )
     
     # Collect metrics for reporting
     metrics = {
@@ -112,33 +152,32 @@ def train_regular_split(X_scaled, y_onehot, y_encoded, num_features, num_classes
         'train_accuracy': train_accuracy,
         'train_loss': train_loss,
         'num_features': num_features,
-        'train_loss': train_loss,
-        'num_features': num_features,
         'epochs_trained': len(history.history['loss']),
         'training_time': training_time,
-        'model_path': str(model_path)
+        'model_path': str(model_path),
+        'training_strategy': 'regular',
+        'classification_report': report_dict,
+
+        # predictions
+        'y_true': y_true.tolist(),
+        'y_pred': y_pred.tolist(),
+        'labels': label_encoder.classes_.tolist(),
+
+        # hyperparameters
+        'hyperparameters': {
+            'learning_rate': LEARNING_RATE,
+            'batch_size': BATCH_SIZE,
+            'epochs': EPOCHS,
+            'test_size': TEST_SIZE,
+            'random_state': RANDOM_STATE
+        }
     }
-    
-    return model, metrics
+    return model, metrics, history
 
 
-def train_kfold(X_scaled, y_onehot, y_encoded, num_features, num_classes, 
-                label_encoder, save_suffix="", n_splits=5):
+def train_kfold(X_scaled, y_onehot, y_encoded, num_features, num_classes, label_encoder, model_path, n_splits=KFOLD_SPLITS):
     """
     Train model with K-Fold cross validation
-    
-    Args:
-        X_scaled: Normalized feature matrix
-        y_onehot: One-hot encoded labels
-        y_encoded: Integer encoded labels (for stratification)
-        num_features: Number of input features
-        num_classes: Number of output classes
-        label_encoder: Fitted label encoder (for class names)
-        save_suffix: Suffix to add to saved model filename
-        n_splits: Number of folds (default: 5)
-    
-    Returns:
-        Tuple of (best_model, metrics_dict)
     """
     
     print("\n" + "="*70)
@@ -146,7 +185,7 @@ def train_kfold(X_scaled, y_onehot, y_encoded, num_features, num_classes,
     print("="*70)
     
     # Initialize k-fold splitter
-    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=RANDOM_STATE)
+    skf = StratifiedKFold(n_splits, shuffle=True, random_state=RANDOM_STATE)
     
     # Track results across folds
     fold_scores = []
@@ -154,7 +193,18 @@ def train_kfold(X_scaled, y_onehot, y_encoded, num_features, num_classes,
     best_model = None
     best_accuracy = 0
     best_fold = 0
-    
+
+    # --------------------------------------------------
+    # Temporary checkpoint path (overwritten every fold)
+    # --------------------------------------------------
+    # temp_model_path = (
+    #     MODEL_SAVE_PATH.parent
+    #     / f"{MODEL_SAVE_PATH.stem}{save_suffix}__kfold_tmp.keras"
+    # )
+    temp_model_path = model_path.with_name(
+        model_path.stem + "__kfold_tmp.keras"
+    )
+
     # Train on each fold
     start_time = time.time()
     for fold, (train_idx, val_idx) in enumerate(skf.split(X_scaled, y_encoded)):
@@ -167,39 +217,18 @@ def train_kfold(X_scaled, y_onehot, y_encoded, num_features, num_classes,
         y_train, y_val = y_onehot[train_idx], y_onehot[val_idx]
         
         print(f"Train: {X_train.shape}, Validation: {X_val.shape}")
-        
-        # Build fresh model for each fold
-        model = build_model(num_features, num_classes)
-        
-        # Model path for this fold
-        fold_model_path = MODEL_SAVE_PATH.parent / f"{MODEL_SAVE_PATH.stem}{save_suffix}_fold{fold+1}.keras"
-        
-        # Get callbacks
-        callbacks = get_callbacks(fold_model_path)
-        
-        # Calculate class weights for this fold
-        y_train_int = np.argmax(y_train, axis=1)
-        unique_classes = np.unique(y_train_int)
-        weights = compute_class_weight(
-            class_weight='balanced',
-            classes=unique_classes,
-            y=y_train_int
-        )
-        class_weights = dict(zip(unique_classes, weights))
 
-        # Train
-        history = model.fit(
-            X_train, y_train,
-            validation_data=(X_val, y_val),
-            epochs=EPOCHS,
-            batch_size=BATCH_SIZE,
-            callbacks=callbacks,
-            class_weight=class_weights,
-            verbose=1
+
+        # Build, train and load model
+        model, _, _ = _build_train_and_load_model(
+            X_train,
+            y_train,
+            X_val,
+            y_val,
+            num_features,
+            num_classes,
+            temp_model_path
         )
-        
-        # Load best model from this fold
-        model = keras.models.load_model(fold_model_path)
         
         # Evaluate on validation set
         val_loss, val_acc = model.evaluate(X_val, y_val, verbose=0)
@@ -233,12 +262,17 @@ def train_kfold(X_scaled, y_onehot, y_encoded, num_features, num_classes,
     print(f"{'='*70}")
     
     # Save best model with final name
-    # Save best model with final name
-    final_model_path = MODEL_SAVE_PATH.parent / f"{MODEL_SAVE_PATH.stem}{save_suffix}.keras"
+    final_model_path = model_path
+
     best_model.save(final_model_path)
     print(f"\n>> Best model saved to {final_model_path}")
 
     training_time = time.time() - start_time
+    
+    # Clean up temporary k-fold checkpoint
+    if temp_model_path.exists():
+        temp_model_path.unlink()
+
     
     # Collect metrics
     metrics = {
@@ -251,10 +285,23 @@ def train_kfold(X_scaled, y_onehot, y_encoded, num_features, num_classes,
         'kfold_std': std_acc,
         'kfold_scores': fold_scores,
         'best_fold': best_fold,
-        'best_fold': best_fold,
         'best_accuracy': best_accuracy,
         'training_time': training_time,
-        'model_path': str(final_model_path)
+        'model_path': str(final_model_path),
+        'training_strategy': 'kfold',
+        
+        # predictions
+        'y_true': None,
+        'y_pred': None,
+        'labels': label_encoder.classes_.tolist(),
+
+        # hyperparameters
+        'hyperparameters': {
+            'learning_rate': LEARNING_RATE,
+            'batch_size': BATCH_SIZE,
+            'epochs': EPOCHS,
+            'kfold_splits': KFOLD_SPLITS,
+            'random_state': RANDOM_STATE
+        }
     }
-    
-    return best_model, metrics
+    return best_model, metrics, None

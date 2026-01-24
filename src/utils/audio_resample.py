@@ -1,4 +1,4 @@
-# audio_resample.py
+# src/utils/audio_resample.py
 
 """
 Do you still need resample_audio?

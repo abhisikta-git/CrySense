@@ -1,4 +1,4 @@
-# training/data_loader.py
+# src/training/data_loader.py
 """Data loading and preprocessing functions"""
 
 import numpy as np
@@ -7,8 +7,9 @@ from pathlib import Path
 from tqdm import tqdm
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 
-from utils import features_extractor
-from utils.features_extractor import extract_features_from_audio
+# from utils.features_extractor import extract_features
+from utils.features_extractor import extract_features, extract_features_from_cache
+
 from config import FEATURE_TYPE, SAMPLE_RATE
 import librosa
 
@@ -44,7 +45,7 @@ def load_data_from_folders(base_path, feature_type=FEATURE_TYPE):
         
         success_count = 0
         for audio_file in tqdm(audio_files, desc=category_name):
-            features = features_extractor(audio_file, feature_type=feature_type)
+            features = extract_features(audio_file, feature_type=feature_type)
             if features is not None:
                 extracted_features.append([features, category_name])
                 success_count += 1
@@ -97,7 +98,14 @@ def prepare_data_from_cache(raw_cache, feature_type=FEATURE_TYPE):
     extracted_features = []
     
     for audio, sr, category_name in tqdm(raw_cache, desc="Extracting"):
-        features = extract_features_from_audio(audio, sr, feature_type=feature_type)
+        features = extract_features_from_cache(
+            audio,
+            sr,
+            feature_type=feature_type
+        )
+        # features = extract_features((audio, sr), feature_type)
+        # features = _extract_features_from_audio(audio, sr, feature_type)
+        # features = extract_features_from_audio(audio, sr, feature_type=feature_type)
         if features is not None:
             # Reformat to match original structure: [features, class]
             extracted_features.append([features, category_name])
